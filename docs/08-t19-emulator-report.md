@@ -2,7 +2,7 @@
 
 **Paused · 2026-12-21.** Job 2089 completed the offline benchmark. Greedy reached the exact optimum in both scenarios. QAOA at p=1 showed no consistent advantage. No physical QPU job was submitted. Submission to PCSS, a second assessment and formal allocation closure are unconfirmed.
 
-Slurm job 2089 completed the six-cell grid on one CPU node of partition `all`: exit code 0, elapsed 51 seconds, log line `failed 0`. The printed cell summary is transcribed in `docs/aggregates/t19-2089-printed-summary.json`. The full `cell.json` files, optimizer traces, and `grid_summary.json` were last recorded in `~/t19-grid-v2` on the cluster. They are not in this repository. This report does not invent the fields that were not printed.
+Slurm job 2089 completed the six-cell grid on one CPU node of partition `all`: exit code 0, elapsed 51 seconds, log line `failed 0`. The printed cell summary is transcribed in `docs/aggregates/t19-2089-printed-summary.json`. The [recovered metrics](aggregates/t19-2089-recovered.json) supplement that print with the selected angles, evaluation counts and feasible-shot priorities from all six cells.
 
 ## Claim
 
@@ -46,7 +46,7 @@ Job 2089 requested 1 node, 1 task, 2 CPUs, an 8G memory cap, and a 30-minute lim
 
 Job 2088 is a recorded failure. All six cells were refused because the ideal backend id is `offline_simulator_no_noise`, which does not contain the word `ideal`. Elapsed time was 49 seconds and the log said `failed 6`. The code that accepts that id is commit `5b03a655f55c3da8424c1c9d9326eb1be72955c8`. The job script exits unless `SPACEOPS_T19_SHA` equals the cluster `HEAD` and unless `qiskit-aer` is exactly 0.18.2. The pasted log of job 2089 does not echo that SHA. It does show exit 0 after that fix.
 
-Each cell is p=1 and λ=41, at most 25 exact Aer evaluations, then 200 shots on `offline.ideal()` and 200 shots on `offline.noisy()`. The runner aborts a cell unless the compiled circuit uses only the offline native gates and the sampled RXX count and depth match the audit. `failed 0` means all six cells passed that check. The boolean itself is inside `cell.json`, which was not copied here.
+Each cell is p=1 and λ=41, at most 25 exact Aer evaluations, then 200 shots on `offline.ideal()` and 200 shots on `offline.noisy()`. The runner aborts a cell unless the compiled circuit uses only the offline native gates and the sampled RXX count and depth match the audit. `failed 0` means all six cells passed that check. All six recovered cells record `native_gates_only: true`.
 
 F2 exact priority is 18 and greedy is 18. F3 exact priority is 17 and greedy is 17. A uniform draw over task subsets hits the optimum with probability 1/64 on both. A draw over only the feasible subsets hits it with probability 1/16 on F2 and 1/13 on F3. Those classical figures come from the fixtures and the unit tests. They were not re-read from the cluster archives.
 
@@ -71,18 +71,18 @@ A uniform draw expects 3.125 optimum hits in 200 shots, with standard error 0.00
 
 ## Noisy approximation ratios
 
-The [printed summary](aggregates/t19-2089-printed-summary.json) gives hit counts and feasibility rates for 200 shots per cell. The [runner](../src/spaceops_quantum/experiment/t19_grid.py) divides the best feasible priority by the exact optimum. Any optimum hit establishes a best-shot ratio of 1. The table derives these values from the counts, without replaying the experiment.
+The [recovered aggregate](aggregates/t19-2089-recovered.json) records the results from job 2089. For each seed, the best ratio divides the best feasible priority by the exact optimum. The mean ratio divides the average priority **among feasible shots only** by that same optimum. Each run used 200 noisy shots. Ratios below are rounded to four decimals.
 
-| Scenario | Seed | Feasible shots | Optimum hits | Best feasible priority | Best-shot ratio |
-|---|---:|---:|---:|---:|---:|
-| F2 | 0 | 89 | 1 | 18 | 1 |
-| F2 | 1 | 85 | 0 | Unknown | < 1 |
-| F2 | 2 | 53 | 7 | 18 | 1 |
-| F3 | 0 | 38 | 3 | 17 | 1 |
-| F3 | 1 | 28 | 1 | 17 | 1 |
-| F3 | 2 | 45 | 2 | 17 | 1 |
+| Scenario | Seed | Feasible shots | Optimum hits | Best priority | Best ratio | Mean ratio |
+|---|---:|---:|---:|---:|---:|---:|
+| F2 | 0 | 89 | 1 | 18 | 1.0000 | 0.5100 |
+| F2 | 1 | 85 | 0 | 13 | 0.7222 | 0.4595 |
+| F2 | 2 | 53 | 7 | 18 | 1.0000 | 0.6017 |
+| F3 | 0 | 38 | 3 | 17 | 1.0000 | 0.6455 |
+| F3 | 1 | 28 | 1 | 17 | 1.0000 | 0.4727 |
+| F3 | 2 | 45 | 2 | 17 | 1.0000 | 0.5333 |
 
-For F2 seed 1, 85 feasible shots and zero optimum hits establish a suboptimal best shot. The print omits its priority. The mean feasible approximation ratio is unavailable for all six cells because the print omits the priority sums. If the archives are recovered, verify `approx_ratio_best_observed` and `mean_feasible_approx_ratio` against each cell before replacing these bounds or filling gaps.
+F2 seed 1 reached priority 13 out of 18. Its 85 feasible samples contained no optimum. This resolves the previously unknown best priority.
 
 Across the six equally sized samples, 14 of 1,200 noisy shots hit an optimum (1.17%). This is a descriptive total across different scenarios and seeds. Five perfect best-shot ratios do not imply reliable single-shot performance.
 
@@ -100,18 +100,20 @@ Present and checked locally:
 - Recomputing `scenario_hash` from `configs/f3_six_tasks.yaml` gives `b0befab7428e1379ca735a9447cced9a4c6dd162f8623c24731bf7def006e585`. The grid writer does not store this hash, and job 2089 did not print it.
 - The printed hit counts, from which the standard errors above are calculated.
 
-Not copied from the cluster, so not independently verified in this commit:
+### Archive verification · 2026-12-21
 
-- `~/t19-grid-v2/<cell>/cell.json` for the six cells.
-- `~/t19-grid-v2/<cell>/optimizer_trace.json` for the six cells.
-- `~/t19-grid-v2/grid_summary.json`.
+The recovered archive contained six cell records, six optimizer traces and one grid summary. Each summary entry matched its cell. Both hit counts, feasibility, rounded ideal probability, RXX count and depth matched the [original print](aggregates/t19-2089-printed-summary.json) in all six cases. Both ratios were recomputed from the stored priorities. These are checks of recorded aggregates. Individual shots were unavailable for independent decoding.
+
+The selected angle pair appears in each corresponding trace. F3 seed 1 used 24 evaluations and the other five used 25 each (149 total). Only selected numerical results are published here. The original archive remains separate.
+
+Still unavailable or unverified:
+
 - The Slurm files `t19-grid-2089.out` and `t19-grid-2089.err`, beyond the pasted line `failed 0` and the six-line print.
 - Package versions inside the grid archives. The sbatch script asserts Aer 0.18.2 and then continues. Job 2089 reached `failed 0`, so that assert passed. The cell writer does not record `qiskit`, `qiskit-aer`, `qiskit-aqt-provider`, or `spaceops-quantum` versions.
 - Backend ids inside the grid archives. The runner checks them and does not store them. The known ids from job 2064 are `offline_simulator_no_noise` and `offline_simulator_noise`.
-- `(gamma, beta)` and the COBYLA trace for the five cells other than the F2 seed-0 pilot.
 - A second `sshare` reading after job 2089. The reading that showed raw usage 0 was taken before this grid.
 
-No cell was rerun to fill those gaps.
+No cell was rerun.
 
 ## Hardware estimate and HPC time
 
@@ -121,7 +123,7 @@ The HPC emulator allocation is CPU time on partition `all`. Job 2089 used 51 sec
 
 ### Conditional hardware plan
 
-For planning only, use one job containing six fixed circuits (F2 and F3, seeds 0–2 each), 200 shots per circuit, 1,200 shots total. Use the optimized angles for each cell with no on-device tuning. At 25–100 ms per shot, sampling would take 30–120 seconds (0.0083–0.0333 QPU-hours), excluding queueing, compilation, setup and provider overhead. Confirm batching, billing, the physical target and all six angle pairs before considering submission. If one circuit per job is required, six jobs would have the same shot count.
+For planning only, use one job containing six fixed circuits (F2 and F3, seeds 0–2 each), 200 shots per circuit, 1,200 shots total. Use the optimized angles for each cell with no on-device tuning. At 25–100 ms per shot, sampling would take 30–120 seconds (0.0083–0.0333 QPU-hours), excluding queueing, compilation, setup and provider overhead. Confirm batching, billing and compatibility of the six recovered angle pairs with the physical target before considering submission. If one circuit per job is required, six jobs would have the same shot count.
 
 The 10 QPU-hours are a planning ceiling. Hardware access and quota are unverified. No physical QPU job was submitted. The compiled circuits that would be the input to such a job are now measured on the offline target: F2 has 17 RXX gates and depth 29 or 30, and F3 has 42 RXX gates and depth 47 or 48. The matching ideal-simulator arm is a CPU sample of the same compiled circuit, not a second QPU submission. Statevector search time is CPU time and is not part of the QPU estimate.
 
