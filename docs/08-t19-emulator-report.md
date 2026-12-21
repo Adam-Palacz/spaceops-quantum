@@ -1,8 +1,8 @@
 # T19 emulator benchmark — for second assessment
 
-This report is ready for review. The email to PCSS has not been sent. It does not request a physical QPU run.
+**Paused · 2026-12-21.** Job 2089 completed the offline benchmark. Greedy reached the exact optimum in both scenarios. QAOA at p=1 showed no consistent advantage. No physical QPU job was submitted. Submission to PCSS, a second assessment and formal allocation closure are unconfirmed.
 
-Slurm job 2089 completed the six-cell grid on one CPU node of partition `all`: exit code 0, elapsed 51 seconds, log line `failed 0`. The printed cell summary is transcribed in `docs/aggregates/t19-2089-printed-summary.json`. The full `cell.json` files, optimizer traces, and `grid_summary.json` are still only in `~/t19-grid-v2` on the cluster. They are not in this repository. This report does not invent the fields that were not printed.
+Slurm job 2089 completed the six-cell grid on one CPU node of partition `all`: exit code 0, elapsed 51 seconds, log line `failed 0`. The printed cell summary is transcribed in `docs/aggregates/t19-2089-printed-summary.json`. The full `cell.json` files, optimizer traces, and `grid_summary.json` were last recorded in `~/t19-grid-v2` on the cluster. They are not in this repository. This report does not invent the fields that were not printed.
 
 ## Claim
 
@@ -69,6 +69,23 @@ The best-shot approximation ratio is not the claim. A single optimal shot makes 
 
 A uniform draw expects 3.125 optimum hits in 200 shots, with standard error 0.0088 on the frequency. None of the noisy frequencies is separated from 0.015625 by that uncertainty. Two hundred shots cannot support an advantage claim.
 
+## Noisy approximation ratios
+
+The [printed summary](aggregates/t19-2089-printed-summary.json) gives hit counts and feasibility rates for 200 shots per cell. The [runner](../src/spaceops_quantum/experiment/t19_grid.py) divides the best feasible priority by the exact optimum. Any optimum hit establishes a best-shot ratio of 1. The table derives these values from the counts, without replaying the experiment.
+
+| Scenario | Seed | Feasible shots | Optimum hits | Best feasible priority | Best-shot ratio |
+|---|---:|---:|---:|---:|---:|
+| F2 | 0 | 89 | 1 | 18 | 1 |
+| F2 | 1 | 85 | 0 | Unknown | < 1 |
+| F2 | 2 | 53 | 7 | 18 | 1 |
+| F3 | 0 | 38 | 3 | 17 | 1 |
+| F3 | 1 | 28 | 1 | 17 | 1 |
+| F3 | 2 | 45 | 2 | 17 | 1 |
+
+For F2 seed 1, 85 feasible shots and zero optimum hits establish a suboptimal best shot. The print omits its priority. The mean feasible approximation ratio is unavailable for all six cells because the print omits the priority sums. If the archives are recovered, verify `approx_ratio_best_observed` and `mean_feasible_approx_ratio` against each cell before replacing these bounds or filling gaps.
+
+Across the six equally sized samples, 14 of 1,200 noisy shots hit an optimum (1.17%). This is a descriptive total across different scenarios and seeds. Five perfect best-shot ratios do not imply reliable single-shot performance.
+
 ## Why the optimum mass is small
 
 The confirmatory Aer grid already showed that λ=41, which keeps the QUBO optimum aligned with the classical optimum, is not the penalty that gives shallow QAOA the most optimum mass. On F2 the ideal median optimum probability at λ=41 was about 0.010, below the uniform draw 0.0156. The six new statevector values sit in that same range. The likely contributors are the penalty, depth p=1, and the slack bits, which make the ground state a stricter set than a correct task decision. This grid does not change λ, p, or the encoding, and it does not drop a seed. A λ sweep and a p=2 run were not started.
@@ -102,7 +119,11 @@ These are different budgets.
 
 The HPC emulator allocation is CPU time on partition `all`. Job 2089 used 51 seconds of one node. Job 2088 used 49 seconds. Job 2081 used 4 seconds, and the earlier failed pilots were about 1–2 seconds each. Parent elapsed time since 19 November is under two minutes, on the order of 0.03 node-hour of the proposed 10 node-hour allocation. The portal balance was not read. The pre-submission `sshare` output showed raw usage 0 and did not print a numeric remainder. It was not read again after job 2089.
 
-The 10 QPU-hour hardware budget was not used. No physical QPU job was submitted. The compiled circuits that would be the input to such a job are now measured on the offline target: F2 has 17 RXX gates and depth 29 or 30, and F3 has 42 RXX gates and depth 47 or 48. Two hundred shots at 25 ms each are 5 seconds of QPU time; at 100 ms each they are 20 seconds. Six circuits, one per cell, would be 30–120 seconds. The matching ideal-simulator arm is a CPU sample of the same compiled circuit, not a second QPU submission. Statevector search time is CPU time and is not part of the QPU estimate.
+### Conditional hardware plan
+
+For planning only, use one job containing six fixed circuits (F2 and F3, seeds 0–2 each), 200 shots per circuit, 1,200 shots total. Use the optimized angles for each cell with no on-device tuning. At 25–100 ms per shot, sampling would take 30–120 seconds (0.0083–0.0333 QPU-hours), excluding queueing, compilation, setup and provider overhead. Confirm batching, billing, the physical target and all six angle pairs before considering submission. If one circuit per job is required, six jobs would have the same shot count.
+
+The 10 QPU-hours are a planning ceiling. Hardware access and quota are unverified. No physical QPU job was submitted. The compiled circuits that would be the input to such a job are now measured on the offline target: F2 has 17 RXX gates and depth 29 or 30, and F3 has 42 RXX gates and depth 47 or 48. The matching ideal-simulator arm is a CPU sample of the same compiled circuit, not a second QPU submission. Statevector search time is CPU time and is not part of the QPU estimate.
 
 ## Limitations
 
